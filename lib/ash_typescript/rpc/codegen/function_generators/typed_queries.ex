@@ -178,14 +178,14 @@ defmodule AshTypescript.Rpc.Codegen.FunctionGenerators.TypedQueries do
 
   defp format_field_item({field, nested_fields}, resource)
        when is_atom(field) and is_list(nested_fields) do
-    "{ #{format_field_name(field, resource)}: [#{format_fields_type_array(nested_fields, resource)}] }"
+    "{ #{format_field_name(field, resource)}: [#{format_fields_type_array(nested_fields, related(resource, field))}] }"
   end
 
   defp format_field_item({field, {args, nested_fields}}, resource)
        when is_atom(field) and is_map(args) and is_list(nested_fields) do
     args_json = format_args_map(args, resource)
 
-    "{ #{format_field_name(field, resource)}: { #{formatted_args_field()}: #{args_json}, #{formatted_fields_field()}: [#{format_fields_type_array(nested_fields, resource)}] } }"
+    "{ #{format_field_name(field, resource)}: { #{formatted_args_field()}: #{args_json}, #{formatted_fields_field()}: [#{format_fields_type_array(nested_fields, related(resource, field))}] } }"
   end
 
   defp format_field_item({field, nested_fields}, resource)
@@ -194,7 +194,7 @@ defmodule AshTypescript.Rpc.Codegen.FunctionGenerators.TypedQueries do
       %{args: args, fields: fields} ->
         args_json = format_args_map(args, resource)
 
-        "{ #{format_field_name(field, resource)}: { #{formatted_args_field()}: #{args_json}, #{formatted_fields_field()}: [#{format_fields_type_array(fields, resource)}] } }"
+        "{ #{format_field_name(field, resource)}: { #{formatted_args_field()}: #{args_json}, #{formatted_fields_field()}: [#{format_fields_type_array(fields, related(resource, field))}] } }"
 
       _ ->
         inspect(nested_fields)
@@ -207,7 +207,7 @@ defmodule AshTypescript.Rpc.Codegen.FunctionGenerators.TypedQueries do
       |> Enum.sort_by(fn {k, _v} -> to_string(k) end)
       |> Enum.map_join(", ", fn {k, v} ->
         key = format_field_name(k, resource)
-        value = format_field_item(v, resource)
+        value = format_field_item(v, related(resource, k))
         "#{key}: #{value}"
       end)
 
@@ -223,6 +223,13 @@ defmodule AshTypescript.Rpc.Codegen.FunctionGenerators.TypedQueries do
   end
 
   defp format_field_item(field, _resource), do: inspect(field)
+
+  defp related(resource, field) do
+    case Ash.Resource.Info.relationship(resource, field) do
+      %{destination: destination} -> destination
+      nil -> resource
+    end
+  end
 
   defp format_field_name(atom, resource) do
     formatter = AshTypescript.Rpc.output_field_formatter()

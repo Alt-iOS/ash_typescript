@@ -109,6 +109,12 @@ defmodule AshTypescript.Test.Domain do
       rpc_action :process_metadata_todo, :process_metadata
       rpc_action :process_metadata_batch_todo, :process_metadata_batch
 
+      typed_query :list_todos_with_user, :read do
+        ts_fields_const_name "listTodosWithUser"
+        ts_result_type_name "ListTodosWithUserResult"
+        fields [:id, %{user: [:id, :is_active?]}]
+      end
+
       typed_query :list_todos_user_page, :read do
         description "Pre-configured query for the user dashboard page"
         ts_fields_const_name "listTodosUserPage"

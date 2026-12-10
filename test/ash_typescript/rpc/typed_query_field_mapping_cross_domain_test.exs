@@ -54,6 +54,15 @@ defmodule AshTypescript.Rpc.TypedQueryFieldMappingCrossDomainTest do
       refute fields_line =~ "is_active?"
     end
 
+    test "field mappings of a related resource are applied to its nested fields" do
+      {:ok, typescript} = AshTypescript.Test.CodegenTestHelper.generate_all_content()
+
+      [fields_line] =
+        Regex.run(~r/export const listTodosWithUser\s*=\s*\[.*\]\s*satisfies\s*\w+;/, typescript)
+
+      assert fields_line =~ ~s({ user: ["id", "isActive"] })
+    end
+
     test "typed query result types use mapped field names" do
       {:ok, typescript} = AshTypescript.Test.CodegenTestHelper.generate_all_content()
 
