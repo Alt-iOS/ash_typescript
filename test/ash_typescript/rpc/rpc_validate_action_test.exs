@@ -56,6 +56,25 @@ defmodule AshTypescript.Rpc.RpcValidateActionTest do
 
       assert result["success"] == true
     end
+
+    test "reports an invalid field of a map argument, as running the action does", %{conn: conn} do
+      params = %{
+        "action" => "create_content",
+        "input" => %{
+          "title" => "A title",
+          "thumbnailUrl" => "https://example.com/thumb.png",
+          "thumbnailAlt" => "A thumbnail",
+          "userId" => "550e8400-e29b-41d4-a716-446655440000",
+          "item" => %{"summary" => "No body"}
+        }
+      }
+
+      validated = Rpc.validate_action(:ash_typescript, conn, params)
+      ran = Rpc.run_action(:ash_typescript, conn, Map.put(params, "fields", ["id"]))
+
+      assert validated["success"] == false
+      assert validated["errors"] == ran["errors"]
+    end
   end
 
   describe "form validation scenarios" do

@@ -796,7 +796,11 @@ defmodule AshTypescript.Rpc do
 
     form_errors = AshPhoenix.Form.errors(form, format: :raw)
 
-    if Enum.empty?(form_errors) do
+    # The form has no nested forms, so it drops every error that sits under a
+    # path, such as a field of a map argument. Running the action reports them.
+    nested_errors = Enum.filter(form.source.errors, &match?(%{path: [_ | _]}, &1))
+
+    if Enum.empty?(form_errors) and Enum.empty?(nested_errors) do
       %{success: true}
     else
       # Convert form errors to exceptions/error classes for proper handling
@@ -817,6 +821,7 @@ defmodule AshTypescript.Rpc do
           end)
         end)
         |> List.flatten()
+        |> Enum.concat(nested_errors)
 
       formatted_errors = Errors.to_errors(errors, domain, resource, action_name, context)
       %{success: false, errors: formatted_errors}
