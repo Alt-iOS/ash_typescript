@@ -684,12 +684,17 @@ defmodule AshTypescript.Rpc do
   """
   @spec run_action(atom(), Plug.Conn.t(), map()) :: map()
   def run_action(otp_app, conn, params) do
-    with {:ok, parsed_request} <- Pipeline.parse_request(otp_app, conn, params),
-         {:ok, ash_result} <- Pipeline.execute_ash_action(parsed_request),
-         {:ok, processed_result} <- Pipeline.process_result(ash_result, parsed_request) do
-      Pipeline.format_output(%{success: true, data: processed_result}, parsed_request)
-    else
-      {:error, reason} -> error_response(reason)
+    case Pipeline.parse_request(otp_app, conn, params) do
+      {:ok, parsed_request} ->
+        with {:ok, ash_result} <- Pipeline.execute_ash_action(parsed_request),
+             {:ok, processed_result} <- Pipeline.process_result(ash_result, parsed_request) do
+          Pipeline.format_output(%{success: true, data: processed_result}, parsed_request)
+        else
+          {:error, reason} -> error_response(reason, parsed_request)
+        end
+
+      {:error, reason} ->
+        error_response(reason)
     end
   end
 
@@ -789,7 +794,7 @@ defmodule AshTypescript.Rpc do
       |> AshPhoenix.Form.for_action(action_name, opts)
       |> AshPhoenix.Form.validate(input)
 
-    form_errors = AshPhoenix.Form.errors(form)
+    form_errors = AshPhoenix.Form.errors(form, format: :raw)
 
     if Enum.empty?(form_errors) do
       %{success: true}
@@ -800,11 +805,13 @@ defmodule AshTypescript.Rpc do
         |> Enum.map(fn {field, messages} ->
           messages
           |> List.wrap()
-          |> Enum.map(fn message ->
-            # Create a validation error structure
+          |> Enum.map(fn {message, vars} ->
+            # Keep the message template and its variables apart so that error
+            # handlers can translate the template before it is interpolated
             %Ash.Error.Changes.InvalidAttribute{
               field: field,
               message: to_string(message),
+              vars: vars,
               path: [field]
             }
           end)
@@ -874,8 +881,8 @@ defmodule AshTypescript.Rpc do
 
   # Builds the client-formatted failure response for a pipeline error reason.
   # ErrorBuilder returns either a single error or a list of them.
-  defp error_response(reason) do
-    errors = reason |> ErrorBuilder.build_error_response() |> List.wrap()
+  defp error_response(reason, request \\ nil) do
+    errors = reason |> ErrorBuilder.build_error_response(request) |> List.wrap()
 
     Pipeline.format_output(%{success: false, errors: errors})
   end

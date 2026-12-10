@@ -85,7 +85,7 @@ end
 defimpl AshTypescript.Rpc.Error, for: Ash.Error.Changes.Required do
   def to_error(error) do
     %{
-      message: Exception.message(error),
+      message: "is required",
       short_message: "Required field",
       vars: Map.new(error.vars || []) |> Map.put(:field, error.field),
       type: "required",
@@ -98,7 +98,7 @@ end
 defimpl AshTypescript.Rpc.Error, for: Ash.Error.Query.Required do
   def to_error(error) do
     %{
-      message: Exception.message(error),
+      message: "is required",
       short_message: "Required field",
       vars: Map.new(error.vars || []) |> Map.put(:field, error.field),
       type: "required",

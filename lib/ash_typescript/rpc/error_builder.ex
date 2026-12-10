@@ -24,8 +24,8 @@ defmodule AshTypescript.Rpc.ErrorBuilder do
 
   Returns either a single error map or a list of error maps (for Ash errors with multiple sub-errors).
   """
-  @spec build_error_response(term()) :: map() | list(map())
-  def build_error_response(error) do
+  @spec build_error_response(term(), AshTypescript.Rpc.Request.t() | nil) :: map() | list(map())
+  def build_error_response(error, request \\ nil) do
     case error do
       # Action discovery errors
       {:action_not_found, action_name} ->
@@ -625,7 +625,7 @@ defmodule AshTypescript.Rpc.ErrorBuilder do
 
       errors when is_list(errors) ->
         Enum.flat_map(errors, fn error ->
-          result = build_error_response(error)
+          result = build_error_response(error, request)
           if is_list(result), do: result, else: [result]
         end)
 
@@ -635,7 +635,7 @@ defmodule AshTypescript.Rpc.ErrorBuilder do
       %Reactor.Error.Invalid.RunStepError{error: inner_error} ->
         inner_error
         |> Ash.Error.to_error_class()
-        |> then(&build_error_response/1)
+        |> then(&build_error_response(&1, request))
 
       # === ASH FRAMEWORK ERRORS ===
 
@@ -644,7 +644,13 @@ defmodule AshTypescript.Rpc.ErrorBuilder do
         ash_error = Ash.Error.to_error_class(error)
 
         # Returns list directly - caller handles both single and multiple errors
-        Errors.to_errors(ash_error)
+        case request do
+          %{domain: domain, resource: resource, action: action, context: context} ->
+            Errors.to_errors(ash_error, domain, resource, action.name, context)
+
+          nil ->
+            Errors.to_errors(ash_error)
+        end
 
       # === NESTED RELATIONSHIP QUERY OPTION ERRORS ===
 
