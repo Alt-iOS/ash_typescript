@@ -765,10 +765,10 @@ defmodule AshTypescript.Rpc.Pipeline do
     else
       query =
         request.resource
+        |> apply_sort(request.sort)
         |> Ash.Query.for_read(request.action.name, request.input, opts)
         |> apply_select_and_load(request)
         |> apply_filter(request.filter)
-        |> apply_sort(request.sort)
         |> apply_pagination(request.pagination)
 
       Ash.read(query)
