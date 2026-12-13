@@ -21,7 +21,9 @@ defmodule AshTypescript.Manifest.Verifiers.VerifyRpc do
   #   * Each public relationship's destination has a public read action.
   #
   # `check_show_metadata/1` (`show_metadata` names only declared metadata
-  # fields) runs earlier, from `DecorateManifest`.
+  # fields) and `check_bulk/1` (`bulk?` only on a create with inputs, or an
+  # update or destroy looked up by identities) run earlier, from
+  # `DecorateManifest`.
   #
   # Also rejects a resource with rpc actions or typed queries that lacks the
   # `AshTypescript.Resource` extension, and a typed query whose action is
@@ -183,6 +185,55 @@ defmodule AshTypescript.Manifest.Verifiers.VerifyRpc do
         end
       end)
     end)
+  end
+
+  @doc false
+  # `bulk?` only on a create that takes inputs, whose function's `input` is an
+  # array of the action's input type, or on an update or destroy looked up by
+  # identities, whose function's `identity` is an array of them. Run by
+  # `DecorateManifest` before ash_rpc decorates the manifest, as
+  # `check_show_metadata/1` is, since ash_rpc raises on any other `bulk?`.
+  @spec check_bulk(list()) :: :ok | {:error, Spark.Error.DslError.t()}
+  def check_bulk(rpc_configs) do
+    Enum.find_value(rpc_configs, :ok, fn {_domain, %{resource: resource, rpc_actions: rpcs}} ->
+      Enum.find_value(rpcs, fn
+        %{bulk?: true} = rpc_action ->
+          case Ash.Resource.Info.action(resource, rpc_action.action) do
+            %{type: :create} = action ->
+              bulk_inputs(resource, rpc_action, action)
+
+            %{type: type} when type in [:update, :destroy] ->
+              bulk_identities(resource, rpc_action)
+
+            nil ->
+              nil
+
+            action ->
+              bulk_error(resource, rpc_action, "is #{action_kind(action.type)} action")
+          end
+
+        _rpc_action ->
+          nil
+      end)
+    end)
+  end
+
+  defp bulk_inputs(resource, rpc_action, action) do
+    if action.accept == [] and Enum.all?(action.arguments, &(not &1.public?)),
+      do: bulk_error(resource, rpc_action, "takes no inputs")
+  end
+
+  defp bulk_identities(resource, rpc_action) do
+    if rpc_action.identities == [],
+      do: bulk_error(resource, rpc_action, "is looked up by no identity (identities: [])")
+  end
+
+  defp bulk_error(resource, rpc_action, reason) do
+    dsl_error(
+      "RPC action #{rpc_action.name} sets bulk?, but its action #{rpc_action.action} on " <>
+        "#{inspect(resource)} #{reason}. bulk? applies only to create actions with inputs, " <>
+        "and to update and destroy actions looked up by identities."
+    )
   end
 
   defp verify_show_metadata(resource, rpc_action, action) do

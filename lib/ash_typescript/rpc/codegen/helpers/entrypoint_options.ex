@@ -62,6 +62,13 @@ defmodule AshTypescript.Rpc.Codegen.Helpers.EntrypointOptions do
   @spec not_found_error?(AshRpc.Entrypoint.t()) :: boolean()
   def not_found_error?(%AshRpc.Entrypoint{not_found_error?: value}), do: value != false
 
+  @doc """
+  Whether a create takes an array of inputs, or an update or destroy an array
+  of identities, and returns an array of records.
+  """
+  @spec bulk?(AshRpc.Entrypoint.t()) :: boolean()
+  def bulk?(%AshRpc.Entrypoint{bulk?: bulk?}), do: bulk? == true
+
   @doc "The identities an update or destroy entrypoint looks records up by."
   @spec identities(AshRpc.Entrypoint.t()) :: [atom()]
   def identities(%AshRpc.Entrypoint{identities: identities}), do: identities

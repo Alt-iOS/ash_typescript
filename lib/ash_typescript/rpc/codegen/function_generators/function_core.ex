@@ -98,7 +98,8 @@ defmodule AshTypescript.Rpc.Codegen.FunctionGenerators.FunctionCore do
       config_fields: config_fields,
       has_metadata: has_metadata,
       is_optional_pagination: is_optional_pagination,
-      is_mutation: action.type in [:create, :update]
+      is_mutation: action.type in [:create, :update],
+      bulk?: context.bulk?
     }
   end
 

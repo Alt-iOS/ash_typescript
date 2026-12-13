@@ -49,5 +49,6 @@ import "./zod/shouldFail/constraintValidation";
 
 // Import Valibot schema validation failure tests
 import "./valibot/shouldFail/constraintValidation";
+import "./shouldFail/bulk";
 
 console.log("This file should NOT compile due to TypeScript errors!");

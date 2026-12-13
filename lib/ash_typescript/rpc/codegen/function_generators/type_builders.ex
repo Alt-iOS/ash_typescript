@@ -84,6 +84,38 @@ defmodule AshTypescript.Rpc.Codegen.FunctionGenerators.TypeBuilders do
     |> Enum.map(fn {_supported?, key} -> "  #{key}?: never;" end)
   end
 
+  # A bulk destroy returns a record per identity, with requested metadata
+  # merged into each, as a read does.
+  defp build_destroy_result_type(
+         %{bulk?: true} = shape,
+         success_field,
+         error_type_def,
+         config_type_ref
+       ) do
+    if shape.has_metadata do
+      result_type = """
+      | { #{success_field}: true; #{formatted_data_field()}: #{shape.infer_result_type}<MetadataFields>; }
+      | #{error_type_def}
+      """
+
+      result_type_def =
+        "export type #{shape.result_type}<MetadataFields extends ReadonlyArray<keyof #{shape.metadata_type}> = []> = #{result_type};"
+
+      {result_type_def, "#{shape.result_type}<MetadataFields>",
+       "MetadataFields extends ReadonlyArray<keyof #{shape.metadata_type}> = []",
+       "config: #{config_type_ref}"}
+    else
+      result_type = """
+      | { #{success_field}: true; #{formatted_data_field()}: Array<{}>; }
+      | #{error_type_def}
+      """
+
+      result_type_def = "export type #{shape.result_type} = #{result_type};"
+
+      {result_type_def, shape.result_type, "", "config: #{config_type_ref}"}
+    end
+  end
+
   defp build_destroy_result_type(shape, success_field, error_type_def, config_type_ref) do
     if shape.has_metadata do
       result_type = """
@@ -110,8 +142,9 @@ defmodule AshTypescript.Rpc.Codegen.FunctionGenerators.TypeBuilders do
   end
 
   defp build_field_selectable_result_type(shape, success_field, error_type_def, config_type_ref) do
+    # A bulk create or update merges metadata into each record, as a read does.
     mutation_metadata_field =
-      if shape.is_mutation and shape.has_metadata,
+      if shape.is_mutation and shape.has_metadata and not shape.bulk?,
         do:
           " #{format_output_field(:metadata)}: Pick<#{shape.metadata_type}, MetadataFields[number]>;",
         else: ""
@@ -176,7 +209,10 @@ defmodule AshTypescript.Rpc.Codegen.FunctionGenerators.TypeBuilders do
             "MetadataFields extends ReadonlyArray<keyof #{shape.metadata_type}> = []"
 
           result_type_generics_str = "#{shape.fields_generic}, #{metadata_param}"
-          result_data_generics_str = "<Fields>"
+
+          result_data_generics_str =
+            if shape.bulk?, do: "<Fields, MetadataFields>", else: "<Fields>"
+
           function_generics_str = "#{shape.fields_generic}, #{metadata_param}"
 
           function_return_generics_str =

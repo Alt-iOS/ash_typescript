@@ -62,6 +62,7 @@ defmodule AshTypescript.Rpc.Codegen.TypeGenerators.ResultTypes do
 
     entrypoint = EntrypointOptions.entrypoint!(rpc_action)
     is_get_action = EntrypointOptions.get?(entrypoint, action)
+    bulk? = EntrypointOptions.bulk?(entrypoint)
 
     # When not_found_error? is true, a missing record is an error, not null
     null_suffix = if EntrypointOptions.not_found_error?(entrypoint), do: "", else: " | null"
@@ -155,6 +156,29 @@ defmodule AshTypescript.Rpc.Codegen.TypeGenerators.ResultTypes do
 
         prepend_schema_def.(result)
 
+      {action_type, _} when bulk? and action_type in [:create, :update] ->
+        result =
+          if has_metadata do
+            """
+            export type #{fields_type_name} = #{unified_field_selection_ref(schema_ref, rpc_action)}[];
+            #{metadata_type}
+            export type #{infer_result_type_name}<
+              Fields extends #{fields_type_name} | undefined,
+              MetadataFields extends ReadonlyArray<keyof #{metadata_type_name}> = []
+            > = Array<InferResult<#{schema_ref}, Fields> & Pick<#{metadata_type_name}, MetadataFields[number]>>;
+            """
+          else
+            """
+            export type #{fields_type_name} = #{unified_field_selection_ref(schema_ref, rpc_action)}[];
+            #{metadata_type}
+            export type #{infer_result_type_name}<
+              Fields extends #{fields_type_name} | undefined,
+            > = Array<InferResult<#{schema_ref}, Fields>>;
+            """
+          end
+
+        prepend_schema_def.(result)
+
       {action_type, _} when action_type in [:create, :update] ->
         result =
           if has_metadata do
@@ -177,6 +201,14 @@ defmodule AshTypescript.Rpc.Codegen.TypeGenerators.ResultTypes do
           end
 
         prepend_schema_def.(result)
+
+      {:destroy, _} when bulk? and has_metadata ->
+        """
+        #{metadata_type}
+        export type #{infer_result_type_name}<
+          MetadataFields extends ReadonlyArray<keyof #{metadata_type_name}> = []
+        > = Array<Pick<#{metadata_type_name}, MetadataFields[number]>>;
+        """
 
       {:destroy, _} ->
         if has_metadata do

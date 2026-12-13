@@ -46,7 +46,9 @@ defmodule AshTypescript.Test.Domain do
       rpc_action :get_todo_by_user_and_status, :read, get_by: [:user_id, :status]
 
       rpc_action :create_todo, :create
+      rpc_action :create_todos, :create, bulk?: true
       rpc_action :update_todo, :update
+      rpc_action :update_todos, :update, bulk?: true
 
       # Update scoped to a non-primary read action, used to verify that
       # validate_action honors read_action when loading the target (CVE-3201).
@@ -141,6 +143,7 @@ defmodule AshTypescript.Test.Domain do
       rpc_action :get_custom_data_list_todo, :get_custom_data_list
       rpc_action :get_underscored_document_todo, :get_underscored_document
       rpc_action :destroy_todo, :destroy
+      rpc_action :destroy_todos, :destroy, bulk?: true
       rpc_action :assign_to_user_todo, :assign_to_user
       rpc_action :assign_to_not_exposed_todo, :assign_to_not_exposed
       rpc_action :assign_to_users_todo, :assign_to_users
@@ -276,6 +279,10 @@ defmodule AshTypescript.Test.Domain do
       # Test identities with multiple options (primary key and email identity)
       rpc_action :update_user_by_identity, :update, identities: [:_primary_key, :unique_email]
 
+      rpc_action :update_users_by_identity, :update,
+        bulk?: true,
+        identities: [:_primary_key, :unique_email]
+
       # Test identities with only email identity (no primary key)
       rpc_action :update_user_by_email, :update, identities: [:unique_email]
 
@@ -391,9 +398,12 @@ defmodule AshTypescript.Test.Domain do
       rpc_action :list_tasks, :read
       rpc_action :read_tasks_with_metadata, :read_with_metadata
       rpc_action :create_task, :create
+      rpc_action :create_tasks, :create, bulk?: true
       rpc_action :update_task, :update
+      rpc_action :update_tasks, :update, bulk?: true
       rpc_action :mark_completed_task, :mark_completed
       rpc_action :destroy_task, :destroy
+      rpc_action :destroy_tasks, :destroy, bulk?: true
       rpc_action :get_task_stats, :get_task_stats
       rpc_action :list_task_stats, :list_task_stats
       rpc_action :get_suggestion, :get_suggestion

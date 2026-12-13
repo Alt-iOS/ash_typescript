@@ -99,6 +99,14 @@ defmodule AshTypescript.Rpc.VerifyRpcOptionsTest.Source do
     update :rename do
       accept [:name]
     end
+
+    create :create do
+      accept [:name]
+    end
+
+    create :stamp do
+      accept []
+    end
   end
 end
 
@@ -113,6 +121,138 @@ defmodule AshTypescript.Rpc.VerifyRpcOptionsTest do
   # Used by the domains defined inside the tests, which Spark expands later, so
   # the compiler never sees the use.
   alias AshTypescript.Rpc.VerifyRpcOptionsTest.{Item, Source}, warn: false
+
+  describe "bulk? validation" do
+    # Checked before ash_rpc decorates the manifest, whose own check raises an
+    # ArgumentError naming the wire entrypoint instead of the DSL option.
+    test "accepts it on a create with inputs" do
+      {domain, _stderr} =
+        define_quietly(fn ->
+          defmodule BulkCreateDomain do
+            use Ash.Domain, otp_app: :ash_typescript, extensions: [AshTypescript.Rpc]
+
+            typescript_rpc do
+              resource Source do
+                rpc_action :create_sources, :create, bulk?: true
+              end
+            end
+
+            resources do
+              resource Source
+              resource Item
+            end
+          end
+        end)
+
+      assert :ok = silent_verify_for_domains([domain])
+    end
+
+    test "accepts it on an update looked up by identities" do
+      {domain, _stderr} =
+        define_quietly(fn ->
+          defmodule BulkUpdateDomain do
+            use Ash.Domain, otp_app: :ash_typescript, extensions: [AshTypescript.Rpc]
+
+            typescript_rpc do
+              resource Source do
+                rpc_action :rename_sources, :rename, bulk?: true
+              end
+            end
+
+            resources do
+              resource Source
+              resource Item
+            end
+          end
+        end)
+
+      assert :ok = silent_verify_for_domains([domain])
+    end
+
+    test "rejects it on an update looked up by no identity" do
+      {domain, _stderr} =
+        define_quietly(fn ->
+          defmodule BulkUnidentifiedDomain do
+            use Ash.Domain, otp_app: :ash_typescript, extensions: [AshTypescript.Rpc]
+
+            typescript_rpc do
+              resource Source do
+                rpc_action :rename_sources, :rename, bulk?: true, identities: []
+              end
+            end
+
+            resources do
+              resource Source
+              resource Item
+            end
+          end
+        end)
+
+      error = assert_raise Spark.Error.DslError, fn -> silent_verify_for_domains([domain]) end
+
+      assert Exception.message(error) =~
+               "RPC action rename_sources sets bulk?, but its action rename on " <>
+                 "AshTypescript.Rpc.VerifyRpcOptionsTest.Source is looked up by no identity " <>
+                 "(identities: []). bulk? applies only to create actions with inputs, " <>
+                 "and to update and destroy actions looked up by identities."
+    end
+
+    test "rejects it on a generic action" do
+      {domain, _stderr} =
+        define_quietly(fn ->
+          defmodule BulkGenericDomain do
+            use Ash.Domain, otp_app: :ash_typescript, extensions: [AshTypescript.Rpc]
+
+            typescript_rpc do
+              resource Source do
+                rpc_action :summarize_sources, :summary, bulk?: true
+              end
+            end
+
+            resources do
+              resource Source
+              resource Item
+            end
+          end
+        end)
+
+      error = assert_raise Spark.Error.DslError, fn -> silent_verify_for_domains([domain]) end
+
+      assert Exception.message(error) =~
+               "RPC action summarize_sources sets bulk?, but its action summary on " <>
+                 "AshTypescript.Rpc.VerifyRpcOptionsTest.Source is a generic action. " <>
+                 "bulk? applies only to create actions with inputs, " <>
+                 "and to update and destroy actions looked up by identities."
+    end
+
+    test "rejects it on a create without inputs" do
+      {domain, _stderr} =
+        define_quietly(fn ->
+          defmodule BulkStampDomain do
+            use Ash.Domain, otp_app: :ash_typescript, extensions: [AshTypescript.Rpc]
+
+            typescript_rpc do
+              resource Source do
+                rpc_action :stamp_sources, :stamp, bulk?: true
+              end
+            end
+
+            resources do
+              resource Source
+              resource Item
+            end
+          end
+        end)
+
+      error = assert_raise Spark.Error.DslError, fn -> silent_verify_for_domains([domain]) end
+
+      assert Exception.message(error) =~
+               "RPC action stamp_sources sets bulk?, but its action stamp on " <>
+                 "AshTypescript.Rpc.VerifyRpcOptionsTest.Source takes no inputs. " <>
+                 "bulk? applies only to create actions with inputs, " <>
+                 "and to update and destroy actions looked up by identities."
+    end
+  end
 
   describe "show_metadata validation" do
     # Checked before ash_rpc decorates the manifest, whose own check would

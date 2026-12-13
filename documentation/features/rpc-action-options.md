@@ -500,6 +500,70 @@ rpc_action :list_todos, :read, show_metadata: [:total_count, :has_more]
 
 See [Action Metadata](action-metadata.md) for details.
 
+## Bulk Actions
+
+`bulk?: true` on a create action makes the function take an array of inputs and
+create a record for each with `Ash.bulk_create/4`, in one transaction:
+
+```elixir
+rpc_action :create_todos, :create, bulk?: true
+```
+
+```typescript
+const result = await createTodos({
+  input: [
+    { title: "One", userId },
+    { title: "Two", userId, priority: "high" }
+  ],
+  fields: ["id", "title"]
+});
+
+if (result.success) {
+  result.data; // Array<{ id: string; title: string }>, in input order
+}
+```
+
+If any input fails, nothing is created. An error in one input has its index
+at the head of its `path`, so the second input missing its title gives
+`{ type: "required", fields: ["title"], path: [1] }`. With `show_metadata`, the
+requested metadata fields are merged into each record instead of a top-level
+`metadata`.
+
+On an update or destroy action, `bulk?: true` makes the function take
+`identity` as an array of identities and one `input`, and change each record
+once with `Ash.bulk_update/4` or `Ash.bulk_destroy/4`, in one transaction:
+
+```elixir
+rpc_action :update_todos, :update, bulk?: true
+rpc_action :destroy_todos, :destroy, bulk?: true
+```
+
+```typescript
+const result = await updateTodos({
+  identity: [firstId, secondId],
+  input: { priority: "high" },
+  fields: ["id", "priority"]
+});
+
+if (result.success) {
+  result.data; // Array<{ id: string; priority: ... }>, in identity order
+}
+
+const destroyed = await destroyTodos({ identity: [firstId, secondId] });
+```
+
+Each identity takes any of the action's `identities`, so with
+`identities: [:_primary_key, :unique_email]` the array can mix ids and
+`{ email: "..." }`. A record named twice is changed once. If any record fails,
+none is changed: an identity whose record doesn't exist, or that `read_action`
+hides, is `not_found` with its index as `path`, and every error about one
+record, a policy refusal included, has that record's index at the head of its
+`path`.
+
+`bulk?` applies only to create actions that take inputs, and to update and
+destroy actions looked up by identities (not `identities: []`); compiling the
+manifest fails for any other action.
+
 ## Quick Reference
 
 | Option | Type | Default | Description |
@@ -512,6 +576,7 @@ See [Action Metadata](action-metadata.md) for details.
 | `get_by` | `list(atom)` | `[]` | Fields for single-record lookup |
 | `not_found_error?` | `boolean \| nil` | `nil` (global `not_found_error?`, default `true`) | Error vs null on not found |
 | `identities` | `list(atom)` | `[:_primary_key]` | Allowed identity lookups |
+| `bulk?` | `boolean` | `false` | A create takes an array of inputs, an update or destroy an array of identities and one input, run in one transaction |
 | `read_action` | `atom` | `nil` | Read action used to find records for update and destroy; must be an existing `public?` read action, and only update and destroy rpc_actions take it (checked when the manifest compiles) |
 | `show_metadata` | `list(atom) \| boolean \| nil` | `nil` | Metadata fields to expose: `nil` or `true` all, `false` or `[]` none, a list those fields |
 | `metadata_field_names` | `list({atom, string})` | `[]` | Metadata field name mappings |

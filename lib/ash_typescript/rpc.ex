@@ -25,6 +25,7 @@ defmodule AshTypescript.Rpc do
       :get_by,
       :not_found_error?,
       :identities,
+      :bulk?,
       :enable_filter?,
       :enable_sort?,
       :allowed_loads,
@@ -208,6 +209,12 @@ defmodule AshTypescript.Rpc do
         doc:
           "When true (default from global config), returns an error if no record is found. When false, returns null. Only applies to get actions (get?, get_by, or action.get?). If not specified, uses the global config `config :ash_typescript, not_found_error?: true`.",
         default: nil
+      ],
+      bulk?: [
+        type: :boolean,
+        doc:
+          "A create action with inputs takes `input` as an array of the action's inputs and creates a record for each with `Ash.bulk_create`. An update or destroy action looked up by identities takes `identity` as an array of identities and one `input`, and changes each record once with `Ash.bulk_update` or `Ash.bulk_destroy`. Either runs in one transaction: all of them, or none when any fails. `data` is the array of records in input or identity order, with any requested metadata merged into each record, and an error about one input or record has its index at the head of its `path`.",
+        default: false
       ],
       identities: [
         type: {:list, :atom},

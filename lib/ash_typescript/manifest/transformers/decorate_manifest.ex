@@ -51,6 +51,8 @@ defmodule AshTypescript.Manifest.Transformers.DecorateManifest do
   # Before any decoration, each rpc_action's `show_metadata` is checked
   # against its action's metadata (`VerifyRpc.check_show_metadata/1`), so the
   # error names the DSL option rather than ash_rpc's `exposed_metadata_fields`.
+  # So is `bulk?` (`VerifyRpc.check_bulk/1`): a create with inputs, or an
+  # update or destroy looked up by identities.
   #
   # Last, the fully decorated manifest's client names (the keys of generated
   # objects), binding names (the functions, consts, types and schemas
@@ -82,7 +84,10 @@ defmodule AshTypescript.Manifest.Transformers.DecorateManifest do
     routes = Transformer.get_persisted(dsl_state, :typed_routes, [])
     publications = Transformer.get_persisted(dsl_state, :typed_publications, [])
 
-    with :ok <- check_show_metadata(dsl_state) do
+    rpc_configs = Transformer.get_persisted(dsl_state, :rpc_configs, [])
+
+    with :ok <- VerifyRpc.check_show_metadata(rpc_configs),
+         :ok <- VerifyRpc.check_bulk(rpc_configs) do
       decorate(dsl_state, manifest, custom_types, fields_fun, hint_fun, routes, publications)
     end
   end
@@ -124,12 +129,6 @@ defmodule AshTypescript.Manifest.Transformers.DecorateManifest do
     |> Transformer.persist(:action_lookup, AshRpc.Manifest.action_lookup(decorated))
     |> Transformer.persist(:type_lookup, AshRpc.Manifest.type_lookup(decorated))
     |> Transformer.persist(:typed_query_lookup, build_typed_query_lookup(decorated))
-  end
-
-  defp check_show_metadata(dsl_state) do
-    dsl_state
-    |> Transformer.get_persisted(:rpc_configs, [])
-    |> VerifyRpc.check_show_metadata()
   end
 
   defp check_renamed_callbacks(dsl_state, manifest) do

@@ -272,13 +272,13 @@ defmodule AshTypescript.Codegen.NamedNewTypesTest do
 
   describe "positions" do
     test "RPC inputs reference the input aliases", %{rpc: rpc} do
-      assert count(rpc, "  stats?: TaskStatsInput | null | undefined;\n") == 6
+      assert count(rpc, "  stats?: TaskStatsInput | null | undefined;\n") == 7
       refute rpc =~ "stats?: {totalCount?"
 
       assert count(
                rpc,
                "  timestampInfo?: AshTypescriptTestTodoTimestampInput | null | undefined;\n"
-             ) == 3
+             ) == 5
 
       refute rpc =~ "timestampInfo?: {createdBy"
 

@@ -80,6 +80,7 @@ defmodule AshTypescript.RpcMappingSource do
       get?: rpc.get? || false,
       get_by: rpc.get_by || [],
       identities: rpc.identities || EntrypointOptions.default_identities(),
+      bulk?: rpc.bulk? == true,
       not_found_error?: resolve_not_found_error?(rpc.not_found_error?),
       enable_filter?: rpc.enable_filter? != false,
       enable_sort?: rpc.enable_sort? != false,

@@ -36,7 +36,10 @@ defmodule AshTypescript.Rpc.Codegen.Helpers.ConfigBuilder do
   - `:supports_filtering` - Whether the action supports filtering (list reads)
   - `:supports_sorting` - Whether the action supports sorting (list reads)
   - `:action_input_type` - Whether the input is :none, :required, or :optional
+    (always :required for a bulk create, whose input is an array)
   - `:is_get_action` - Whether this is a get action (returns single or null)
+  - `:bulk?` - Whether this is a bulk action: a create's `input` is an array of
+    inputs, an update's or destroy's `identity` an array of identities
 
   ## Examples
 
@@ -48,13 +51,15 @@ defmodule AshTypescript.Rpc.Codegen.Helpers.ConfigBuilder do
         supports_filtering: true,
         supports_sorting: true,
         action_input_type: :required,
-        is_get_action: false
+        is_get_action: false,
+        bulk?: false
       }
   """
   def get_action_context(resource, action, rpc_action) do
     entrypoint = EntrypointOptions.entrypoint!(rpc_action)
     is_get_action = EntrypointOptions.get?(entrypoint, action)
     list_read? = action.type == :read and not is_get_action
+    bulk? = EntrypointOptions.bulk?(entrypoint)
 
     identities =
       if action.type in [:update, :destroy] do
@@ -69,8 +74,13 @@ defmodule AshTypescript.Rpc.Codegen.Helpers.ConfigBuilder do
       supports_pagination: list_read? and ActionIntrospection.action_supports_pagination?(action),
       supports_filtering: filtering?(action, entrypoint),
       supports_sorting: list_read? and EntrypointOptions.sort_enabled?(entrypoint),
-      action_input_type: ActionIntrospection.action_input_type(action),
-      is_get_action: is_get_action
+      action_input_type:
+        if(bulk? and action.type == :create,
+          do: :required,
+          else: ActionIntrospection.action_input_type(action)
+        ),
+      is_get_action: is_get_action,
+      bulk?: bulk?
     }
   end
 
@@ -169,6 +179,7 @@ defmodule AshTypescript.Rpc.Codegen.Helpers.ConfigBuilder do
     * `opts` - Options keyword list:
       - `:validation_function?` - If true, each field type becomes `Type | string` to accept
         either the typed value or a string representation (for validation functions)
+      - `:bulk?` - If true, the field takes an array of identities (a bulk update or destroy)
 
   ## Returns
 
@@ -190,6 +201,9 @@ defmodule AshTypescript.Rpc.Codegen.Helpers.ConfigBuilder do
 
       # Composite primary key for validation function
       ["  identity: { id: UUID | string; tenantId: string };"]
+
+      # Primary key and email identity, for a bulk update or destroy
+      ["  identity: Array<UUID | { email: string }>;"]
   """
   def build_identity_config_field(resource, identities, opts) do
     resource_lookup = AshTypescript.resource_lookup()
@@ -210,8 +224,9 @@ defmodule AshTypescript.Rpc.Codegen.Helpers.ConfigBuilder do
 
     formatted_identity = formatted_identity_field()
     union_type = Enum.join(identity_types, " | ")
+    identity_type = if opts[:bulk?], do: "Array<#{union_type}>", else: union_type
 
-    ["  #{formatted_identity}: #{union_type};"]
+    ["  #{formatted_identity}: #{identity_type};"]
   end
 
   defp build_single_identity_type(resource, :_primary_key, validation_function?, resource_lookup) do
@@ -286,7 +301,7 @@ defmodule AshTypescript.Rpc.Codegen.Helpers.ConfigBuilder do
   ## Parameters
 
     * `resource` - The Ash resource
-    * `_action` - The Ash action (currently unused but kept for consistency)
+    * `action` - The Ash action
     * `context` - The action context from `get_action_context/3`
     * `opts` - Options keyword list:
       - `:rpc_action_name` - The snake_case name of the RPC action
@@ -302,8 +317,12 @@ defmodule AshTypescript.Rpc.Codegen.Helpers.ConfigBuilder do
 
       ["  tenant: string;", "  input: CreateTodoInput;", "  hookCtx?: ActionHookContext;"]
   """
-  def build_common_config_fields(resource, _action, context, opts) do
+  def build_common_config_fields(resource, action, context, opts) do
     input_type = FunctionNames.input_type(opts[:rpc_action_name] || "action")
+
+    input_type =
+      if context[:bulk?] and action.type == :create, do: "#{input_type}[]", else: input_type
+
     validation_function? = Keyword.get(opts, :validation_function?, false)
     is_validation = Keyword.get(opts, :is_validation, false)
     is_channel = Keyword.get(opts, :is_channel, false)
@@ -321,7 +340,8 @@ defmodule AshTypescript.Rpc.Codegen.Helpers.ConfigBuilder do
       if context.identities != [] do
         config_fields ++
           build_identity_config_field(resource, context.identities,
-            validation_function?: validation_function?
+            validation_function?: validation_function?,
+            bulk?: context[:bulk?]
           )
       else
         config_fields

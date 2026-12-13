@@ -164,13 +164,18 @@ defmodule AshTypescript.Rpc.Codegen.JsonManifestGenerator do
     action = EntrypointOptions.mark_get(entrypoint, action)
     exports = ActionExports.build(resource, action, rpc_action)
     is_get_action = EntrypointOptions.get?(entrypoint, action)
+    bulk? = EntrypointOptions.bulk?(entrypoint)
 
-    input_requirement = ActionIntrospection.action_input_type(action)
+    input_requirement =
+      if bulk? and action.type == :create,
+        do: :required,
+        else: ActionIntrospection.action_input_type(action)
 
     %{
       "functionName" => exports.function,
       "actionType" => to_string(action.type),
       "get" => is_get_action,
+      "bulk" => bulk?,
       "namespace" => namespace,
       # The TypeScript type name, the key of `resources`.
       "resource" => CodegenHelpers.build_resource_type_name(resource),
