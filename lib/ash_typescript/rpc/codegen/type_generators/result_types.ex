@@ -156,30 +156,21 @@ defmodule AshTypescript.Rpc.Codegen.TypeGenerators.ResultTypes do
 
         prepend_schema_def.(result)
 
-      {action_type, _} when bulk? and action_type in [:create, :update] ->
-        result =
-          if has_metadata do
-            """
-            export type #{fields_type_name} = #{unified_field_selection_ref(schema_ref, rpc_action)}[];
-            #{metadata_type}
-            export type #{infer_result_type_name}<
-              Fields extends #{fields_type_name} | undefined,
-              MetadataFields extends ReadonlyArray<keyof #{metadata_type_name}> = []
-            > = Array<InferResult<#{schema_ref}, Fields> & Pick<#{metadata_type_name}, MetadataFields[number]>>;
-            """
-          else
-            """
-            export type #{fields_type_name} = #{unified_field_selection_ref(schema_ref, rpc_action)}[];
-            #{metadata_type}
-            export type #{infer_result_type_name}<
-              Fields extends #{fields_type_name} | undefined,
-            > = Array<InferResult<#{schema_ref}, Fields>>;
-            """
+      {action_type, _} when action_type in [:create, :update] ->
+        record = "InferResult<#{schema_ref}, Fields>"
+
+        data =
+          cond do
+            bulk? and has_metadata ->
+              "Array<#{record} & Pick<#{metadata_type_name}, MetadataFields[number]>>"
+
+            bulk? ->
+              "Array<#{record}>"
+
+            true ->
+              record
           end
 
-        prepend_schema_def.(result)
-
-      {action_type, _} when action_type in [:create, :update] ->
         result =
           if has_metadata do
             """
@@ -188,7 +179,7 @@ defmodule AshTypescript.Rpc.Codegen.TypeGenerators.ResultTypes do
             export type #{infer_result_type_name}<
               Fields extends #{fields_type_name} | undefined,
               MetadataFields extends ReadonlyArray<keyof #{metadata_type_name}> = []
-            > = InferResult<#{schema_ref}, Fields>;
+            > = #{data};
             """
           else
             """
@@ -196,7 +187,7 @@ defmodule AshTypescript.Rpc.Codegen.TypeGenerators.ResultTypes do
             #{metadata_type}
             export type #{infer_result_type_name}<
               Fields extends #{fields_type_name} | undefined,
-            > = InferResult<#{schema_ref}, Fields>;
+            > = #{data};
             """
           end
 
