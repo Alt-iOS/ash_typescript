@@ -28,6 +28,7 @@ config :ash_typescript,
   # RPC endpoints
   run_endpoint: "/rpc/run",
   validate_endpoint: "/rpc/validate",
+  can_endpoint: "/rpc/can",
 
   # Field formatting
   output_field_formatter: :camel_case,
@@ -154,6 +155,7 @@ Without `output_file` (a project with only typed controllers or typed channels),
 | `valibot_output_file` | `string \| nil` | `nil` | Path for shared Valibot schemas file (auto-derives from `output_file` dir as `ash_valibot.ts`) |
 | `run_endpoint` | `string \| {:runtime_expr, string}` | `"/rpc/run"` | URL the generated client calls to run RPC actions (client-side only; the server route is wherever your router mounts it) |
 | `validate_endpoint` | `string \| {:runtime_expr, string}` | `"/rpc/validate"` | URL the generated client calls to validate RPC requests (client-side only, like `run_endpoint`) |
+| `can_endpoint` | `string \| {:runtime_expr, string}` | `"/rpc/can"` | URL `canActions` calls (client-side only, like `run_endpoint`). See [Can Checks](../features/can-checks.md) |
 | `output_field_formatter` | `:camel_case \| :pascal_case \| :snake_case \| {module, function} \| {module, function, args}` | `:camel_case` | How field names are formatted for the client, in responses and generated types. Request keys must match these names exactly (compile-time, see [Manifest Module](#manifest-module-required)) |
 | `require_tenant_parameters` | `boolean` | `false` | Make `tenant` a required parameter of the generated functions of multitenant resources (TypeScript only; the server doesn't check it) |
 | `generate_zod_schemas` | `boolean` | `false` | Whether to generate Zod validation schemas |
@@ -369,9 +371,9 @@ config :ash_typescript,
   # run_endpoint: {:runtime_expr, "MyAppConfig.getRunEndpoint()"}
 ```
 
-`validate_endpoint` takes the same forms; unset, it stays `"/rpc/validate"`.
+`validate_endpoint` and `can_endpoint` take the same forms; unset, they stay `"/rpc/validate"` and `"/rpc/can"`.
 
-Both keys are client-side only: they set the URL the generated client calls, not where the server listens. The server routes are wherever your router mounts them (the installer always writes `/rpc/run` and `/rpc/validate`), so moving them means editing the router too.
+The keys are client-side only: they set the URL the generated client calls, not where the server listens. The server routes are wherever your router mounts them (the installer always writes `/rpc/run`, `/rpc/validate` and `/rpc/can`), so moving them means editing the router too.
 
 ## RPC Resource Warnings
 

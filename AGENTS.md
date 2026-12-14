@@ -444,6 +444,7 @@ mix credo --strict                   # Linting
 | **Namespaces, JSDoc, Manifest, JSON Manifest** | [features/developer-experience.md](agent-docs/features/developer-experience.md) | `test/ash_typescript/rpc/namespace_test.exs`, `test/ash_typescript/rpc/json_manifest_generator_test.exs`, `test/ash_typescript/rpc/manifest_generator_domain_grouped_test.exs` |
 | **Typed controllers & route helpers** | [features/typed-controller.md](agent-docs/features/typed-controller.md) | `test/ash_typescript/typed_controller/`, `test/ash_typescript/manifest/routes_test.exs`, `test/ash_typescript/codegen/no_rpc_types_file_test.exs` (types file without RPC output) |
 | **Typed channel event subscriptions** | [features/typed-channel.md](agent-docs/features/typed-channel.md) | `test/ash_typescript/typed_channel/`, `test/ash_typescript/manifest/publications_test.exs` |
+| **Can checks (`canActions`)** | [documentation/features/can-checks.md](documentation/features/can-checks.md) | `test/ash_typescript/rpc/can_test.exs`, `test/ts/shouldPass/can.ts`, `test/ts/shouldFail/can.ts`; runtime: ash_rpc's `can_test.exs` |
 | **Development patterns** | [development-workflows.md](agent-docs/development-workflows.md) | N/A |
 
 ## Key Architecture Concepts

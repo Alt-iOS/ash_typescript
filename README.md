@@ -276,6 +276,7 @@ const newTodo = await createTodo({
 - **[Multitenancy](documentation/features/multitenancy.md)** - Multi-tenant application support
 - **[Action Metadata](documentation/features/action-metadata.md)** - Attach and retrieve action metadata
 - **[RPC Action Options](documentation/features/rpc-action-options.md)** - Configure action behavior
+- **[Can Checks](documentation/features/can-checks.md)** - Ask which actions the actor may run, in one request
 - **[Developer Experience](documentation/features/developer-experience.md)** - Namespaces, JSDoc, and generated manifests
 
 ### Advanced

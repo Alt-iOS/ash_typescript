@@ -9,6 +9,7 @@ defmodule AshTypescript.Rpc.Codegen do
   alias AshTypescript.Codegen.SchemaCore
 
   alias AshTypescript.Rpc.Codegen.ActionExports
+  alias AshTypescript.Rpc.Codegen.FunctionGenerators.CanFunction
   alias AshTypescript.Rpc.Codegen.FunctionGenerators.ChannelRenderer
   alias AshTypescript.Rpc.Codegen.FunctionGenerators.HttpRenderer
   alias AshTypescript.Rpc.Codegen.FunctionGenerators.TypedQueries
@@ -57,7 +58,8 @@ defmodule AshTypescript.Rpc.Codegen do
 
     * `resources_and_actions` - List of `{resource, action, rpc_action}` tuples
     * `opts` - Endpoint and lifecycle hook options; an unset key falls back to
-      its config key, and the endpoints then to `/rpc/run` and `/rpc/validate`
+      its config key, and the endpoints then to `/rpc/run`, `/rpc/validate`
+      and `/rpc/can`
     * `codegen_opts` - Additional codegen options:
       * `:import_paths` - `%{types: path}` for import resolution
       * `:all_resources` - All resources for typed query generation
@@ -75,6 +77,11 @@ defmodule AshTypescript.Rpc.Codegen do
          Application.get_env(:ash_typescript, :validate_endpoint) || "/rpc/validate")
       |> format_endpoint_for_typescript()
 
+    endpoint_can =
+      (Keyword.get(opts, :can_endpoint) ||
+         Application.get_env(:ash_typescript, :can_endpoint) || "/rpc/can")
+      |> format_endpoint_for_typescript()
+
     hook_config = build_hook_config(opts)
     import_paths = Keyword.fetch!(codegen_opts, :import_paths)
     all_resources = Keyword.fetch!(codegen_opts, :all_resources)
@@ -90,14 +97,16 @@ defmodule AshTypescript.Rpc.Codegen do
         TypescriptStatic.generate_helper_functions(
           hook_config,
           endpoint_process,
-          endpoint_validate
+          endpoint_validate,
+          endpoint_can
         ),
         TypedQueries.generate_typed_queries_section(
           typed_queries,
           resources_and_actions,
           all_resources
         ),
-        generate_rpc_functions_no_zod(resources_and_actions, resource_lookup)
+        generate_rpc_functions_no_zod(resources_and_actions, resource_lookup),
+        CanFunction.generate(resources_and_actions)
       ]
       |> Enum.reject(&(&1 == ""))
       |> Enum.join("\n\n")

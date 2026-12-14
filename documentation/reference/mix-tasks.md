@@ -39,7 +39,7 @@ The installer performs the following tasks:
 
 2. **Configuration**
    - Configures AshTypescript settings in `config/config.exs`
-   - Sets default output paths and the RPC endpoint URLs the generated client calls (`run_endpoint`, `validate_endpoint`)
+   - Sets default output paths and the RPC endpoint URLs the generated client calls (`run_endpoint`, `validate_endpoint`, `can_endpoint`)
 
 3. **Manifest Module** (required since 0.18)
    - Creates the app-wide manifest module (`lib/my_app/ash_typescript_manifest.ex` with `use AshTypescript.Manifest, otp_app: :my_app`)
@@ -47,11 +47,11 @@ The installer performs the following tasks:
 
 4. **RPC Controller**
    - Creates RPC controller at `lib/*_web/controllers/ash_typescript_rpc_controller.ex`
-   - Implements handlers for run and validate endpoints
+   - Implements handlers for the run, validate and can endpoints
 
 5. **Phoenix Router**
    - Adds RPC routes to your Phoenix router
-   - Mounts them at `/rpc/run` and `/rpc/validate`, whatever `run_endpoint` / `validate_endpoint` say (those keys are client-side only)
+   - Mounts them at `/rpc/run`, `/rpc/validate` and `/rpc/can`, whatever `run_endpoint` / `validate_endpoint` / `can_endpoint` say (those keys are client-side only)
 
 6. **Frontend Setup** (with `--framework`)
    - Sets up a complete TypeScript environment for the chosen framework
@@ -123,6 +123,7 @@ mix ash_typescript.codegen --output myfolder/client.ts
 |--------|------|---------|-------------|
 | `--run-endpoint PATH` | `string` | the `run_endpoint` config, else `/rpc/run` | RPC run endpoint path (alias: `-r`) |
 | `--validate-endpoint PATH` | `string` | the `validate_endpoint` config, else `/rpc/validate` | RPC validate endpoint path (alias: `-v`) |
+| `--can-endpoint PATH` | `string` | the `can_endpoint` config, else `/rpc/can` | RPC can endpoint path, which `canActions` calls |
 | `--check` | `boolean` | `false` | Raise `Ash.Error.Framework.PendingCodegen` if generated code is out of date. Covers every generated artifact, including the Markdown and JSON manifests (the JSON manifest's `generatedAt` stamp is ignored, so a date-only difference is not a diff). Only bypassed when `--dev` is also passed and `always_regenerate: true` is configured. |
 | `--dev` | `boolean` | `false` | Marks a development-plug invocation (`AshPhoenix.Plug.CheckCodegenStatus` passes `--dev --check`); combined with `always_regenerate: true`, files are written instead of raising |
 | `--dry-run` | `boolean` | `false` | Print files that would change to stdout (with `#<path>:` headers) without writing them — manifests included |

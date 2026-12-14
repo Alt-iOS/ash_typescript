@@ -97,6 +97,7 @@ defmodule Mix.Tasks.AshTypescript.InstallTest do
     assert config =~ ~s(output_file: "assets/js/ash_rpc.ts")
     assert config =~ ~s(run_endpoint: "/rpc/run")
     assert config =~ ~s(validate_endpoint: "/rpc/validate")
+    assert config =~ ~s(can_endpoint: "/rpc/can")
   end
 
   test "adds RPC routes with real paths to the router" do
@@ -106,6 +107,7 @@ defmodule Mix.Tasks.AshTypescript.InstallTest do
 
     assert router =~ ~s("/rpc/run", AshTypescriptRpcController, :run)
     assert router =~ ~s("/rpc/validate", AshTypescriptRpcController, :validate)
+    assert router =~ ~s("/rpc/can", AshTypescriptRpcController, :can)
     refute router =~ ~s("", AshTypescriptRpcController)
   end
 
@@ -162,6 +164,7 @@ defmodule Mix.Tasks.AshTypescript.InstallTest do
 
     assert source =~ "AshRpc.Plug.run(conn, AshTypescript.RpcProfile)"
     assert source =~ "AshRpc.Plug.validate(conn, AshTypescript.RpcProfile)"
+    assert source =~ "AshRpc.Plug.can(conn, AshTypescript.RpcProfile)"
     refute source =~ "AshTypescript.Rpc.run_action"
   end
 
@@ -169,11 +172,12 @@ defmodule Mix.Tasks.AshTypescript.InstallTest do
     source = generated_controller()
 
     assert {:ok, ast} = Code.string_to_quoted(source)
-    assert defined_functions(ast) == [run: 2, validate: 2]
+    assert defined_functions(ast) == [run: 2, validate: 2, can: 2]
 
     assert remote_calls(ast) == [
              {AshRpc.Plug, :run, 2},
-             {AshRpc.Plug, :validate, 2}
+             {AshRpc.Plug, :validate, 2},
+             {AshRpc.Plug, :can, 2}
            ]
 
     for {module, function, arity} <- remote_calls(ast) do

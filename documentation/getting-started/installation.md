@@ -75,7 +75,7 @@ mix igniter.install ash_typescript --yes
 - AshTypescript configuration in `config/config.exs` (including the required `manifest` key)
 - Manifest module at `lib/my_app/ash_typescript_manifest.ex`
 - RPC controller at `lib/my_app_web/controllers/ash_typescript_rpc_controller.ex`
-- RPC routes (`/rpc/run` and `/rpc/validate`) in your router
+- RPC routes (`/rpc/run`, `/rpc/validate` and `/rpc/can`) in your router
 
 **With a framework:**
 - Framework entry point (`assets/js/index.tsx` or `index.ts`)
@@ -179,10 +179,12 @@ defmodule MyAppWeb.AshTypescriptRpcController do
   def run(conn, _params), do: AshRpc.Plug.run(conn, AshTypescript.RpcProfile)
 
   def validate(conn, _params), do: AshRpc.Plug.validate(conn, AshTypescript.RpcProfile)
+
+  def can(conn, _params), do: AshRpc.Plug.can(conn, AshTypescript.RpcProfile)
 end
 ```
 
-`AshRpc.Plug.run/2` and `AshRpc.Plug.validate/2` run the request against
+`AshRpc.Plug.run/2`, `AshRpc.Plug.validate/2` and `AshRpc.Plug.can/2` run the request against
 AshTypescript's RPC profile and send the JSON response themselves (always HTTP
 200 — success or failure is in the body). They read actor, tenant and context
 from the conn (`Ash.PlugHelpers`). If you need the response map instead — to
@@ -199,6 +201,7 @@ scope "/", MyAppWeb do
 
   post "/rpc/run", AshTypescriptRpcController, :run
   post "/rpc/validate", AshTypescriptRpcController, :validate
+  post "/rpc/can", AshTypescriptRpcController, :can
 end
 ```
 
@@ -222,6 +225,7 @@ config :ash_typescript,
   # The URLs the generated client posts to (client-side only: they don't mount routes)
   run_endpoint: "/rpc/run",
   validate_endpoint: "/rpc/validate",
+  can_endpoint: "/rpc/can",
   output_field_formatter: :camel_case,
   # Generates the validate* functions (default false; the installer sets it)
   generate_validation_functions: true

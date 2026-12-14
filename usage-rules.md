@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
 
 ## Quick Reference
 
-**Critical**: Declare a manifest module + `config :ash_typescript, manifest: ...`, add the `AshTypescript.Rpc` extension to the domain and `AshTypescript.Resource` to each exposed resource, mount the routes the client calls (`run_endpoint` / `validate_endpoint`, client-side only; default `/rpc/run` / `/rpc/validate`) on a controller calling `AshRpc.Plug`, run `mix ash_typescript.codegen`
+**Critical**: Declare a manifest module + `config :ash_typescript, manifest: ...`, add the `AshTypescript.Rpc` extension to the domain and `AshTypescript.Resource` to each exposed resource, mount the routes the client calls (`run_endpoint` / `validate_endpoint` / `can_endpoint`, client-side only; default `/rpc/run` / `/rpc/validate` / `/rpc/can`) on a controller calling `AshRpc.Plug`, run `mix ash_typescript.codegen`
 **Runtime**: the server runtime is `AshRpc.*` with `AshTypescript.RpcProfile` (not `AshTypescript.Rpc.run_action`)
 **Authentication**: Use `buildCSRFHeaders()` for Phoenix CSRF protection
 **Controller Routes**: Use `AshTypescript.TypedController` for controller-style actions with `conn` access
@@ -156,15 +156,17 @@ defmodule MyAppWeb.AshTypescriptRpcController do
 
   def run(conn, _params), do: AshRpc.Plug.run(conn, AshTypescript.RpcProfile)
   def validate(conn, _params), do: AshRpc.Plug.validate(conn, AshTypescript.RpcProfile)
+  def can(conn, _params), do: AshRpc.Plug.can(conn, AshTypescript.RpcProfile)
 end
 
 # Router: mount them at the paths the client calls (run_endpoint /
-# validate_endpoint, client-side only; defaults shown).
+# validate_endpoint / can_endpoint, client-side only; defaults shown).
 # Under :browser the client must send buildCSRFHeaders()
 scope "/", MyAppWeb do
   pipe_through :browser
   post "/rpc/run", AshTypescriptRpcController, :run
   post "/rpc/validate", AshTypescriptRpcController, :validate
+  post "/rpc/can", AshTypescriptRpcController, :can
 end
 
 # Channel RPC (generate_phx_channel_rpc_actions: true): injects handle_in "run" / "validate"
@@ -223,6 +225,14 @@ await updateTodo({
   input: { title: "Updated" },
   fields: ["id", "title"]
 });
+
+// Which actions the actor may run, in one request, running none
+// (answers are hints from the policies; each action checks again when run)
+const can = await canActions({
+  checks: { create: { action: "createTodo" }, edit: { action: "updateTodo", identity: "todo-123" } },
+  headers: buildCSRFHeaders()
+});
+if (can.success) console.log(can.data.edit); // boolean
 
 // Phoenix channel
 createTodoChannel({
@@ -518,6 +528,7 @@ config :ash_typescript,
   output_file: "assets/js/ash_rpc.ts",
   run_endpoint: "/rpc/run",
   validate_endpoint: "/rpc/validate",
+  can_endpoint: "/rpc/can",
   generate_validation_functions: false,
   generate_phx_channel_rpc_actions: false,
   generate_zod_schemas: false,

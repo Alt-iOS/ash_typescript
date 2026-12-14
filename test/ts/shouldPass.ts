@@ -73,5 +73,6 @@ import "./zod/shouldPass/constraintValidation";
 // Import Valibot schema validation tests
 import "./valibot/shouldPass/constraintValidation";
 import "./shouldPass/bulk";
+import "./shouldPass/can";
 
 console.log("All shouldPass tests should compile successfully!");

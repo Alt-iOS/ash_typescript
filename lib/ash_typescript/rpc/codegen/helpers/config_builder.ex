@@ -214,19 +214,25 @@ defmodule AshTypescript.Rpc.Codegen.Helpers.ConfigBuilder do
   @doc """
   Builds the identity configuration field with pre-computed resource_lookup.
   """
-  def build_identity_config_field(resource, identities, opts, resource_lookup) do
+  def build_identity_config_field(resource, identities, opts, resource_lookup),
+    do: [
+      "  #{formatted_identity_field()}: #{identity_type(resource, identities, opts, resource_lookup)};"
+    ]
+
+  @doc """
+  The TypeScript type of the identity field `build_identity_config_field/4`
+  builds, taking the same options: a union of the identities' types, an
+  array of it for `bulk?: true`.
+  """
+  def identity_type(resource, identities, opts, resource_lookup) do
     validation_function? = Keyword.get(opts, :validation_function?, false)
 
-    identity_types =
-      Enum.map(identities, fn identity ->
+    union_type =
+      Enum.map_join(identities, " | ", fn identity ->
         build_single_identity_type(resource, identity, validation_function?, resource_lookup)
       end)
 
-    formatted_identity = formatted_identity_field()
-    union_type = Enum.join(identity_types, " | ")
-    identity_type = if opts[:bulk?], do: "Array<#{union_type}>", else: union_type
-
-    ["  #{formatted_identity}: #{identity_type};"]
+    if opts[:bulk?], do: "Array<#{union_type}>", else: union_type
   end
 
   defp build_single_identity_type(resource, :_primary_key, validation_function?, resource_lookup) do

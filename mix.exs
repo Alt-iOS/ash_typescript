@@ -188,6 +188,7 @@ defmodule AshTypescript.MixProject do
 
         # Features
         "documentation/features/rpc-action-options.md",
+        "documentation/features/can-checks.md",
         "documentation/features/phoenix-channels.md",
         "documentation/features/lifecycle-hooks.md",
         "documentation/features/multitenancy.md",

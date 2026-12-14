@@ -144,7 +144,7 @@ defmodule AshTypescript.Rpc.Codegen.TypescriptStatic do
   - RPC request execution functions
   - Channel push execution functions
   """
-  def generate_helper_functions(hook_config, endpoint_process, endpoint_validate) do
+  def generate_helper_functions(hook_config, endpoint_process, endpoint_validate, endpoint_can) do
     action_before_hook = Map.get(hook_config, :rpc_action_before_request_hook)
     action_after_hook = Map.get(hook_config, :rpc_action_after_request_hook)
     validation_before_hook = Map.get(hook_config, :rpc_validation_before_request_hook)
@@ -381,6 +381,19 @@ defmodule AshTypescript.Rpc.Codegen.TypescriptStatic do
       #{formatted_hook_ctx_field()}?: #{action_hook_context_type} | undefined;
     }
     #{validation_config_interface}
+
+    /**
+     * Configuration options for can RPC requests
+     */
+    export interface CanConfig {
+      // HTTP customization
+      #{formatted_headers_field()}?: Record<string, string> | undefined;
+      #{formatted_fetch_options_field()}?: RequestInit | undefined;
+      #{formatted_custom_fetch_field()}?: ((
+        input: RequestInfo | URL,
+        init?: RequestInit,
+      ) => Promise<Response>) | undefined;
+    }
     #{action_channel_config_interface}
     #{validation_channel_config_interface}
 
@@ -410,6 +423,8 @@ defmodule AshTypescript.Rpc.Codegen.TypescriptStatic do
     #{action_helper}
 
     #{validation_helper}
+
+    #{generate_rpc_request_helper_impl("executeCanRpcRequest", "can RPC request", "CanConfig", endpoint_can, nil, nil)}
 
     #{action_channel_helper}
 

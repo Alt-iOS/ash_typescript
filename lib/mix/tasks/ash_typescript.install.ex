@@ -34,9 +34,10 @@ if Code.ensure_loaded?(Igniter) do
       combination stops the install with an error. If omitted, you'll be asked
       when the framework and bundler support it.
 
-    The RPC routes are always mounted at `/rpc/run` and `/rpc/validate`.
-    `run_endpoint` and `validate_endpoint` only set the URL the generated
-    client calls; to serve RPC elsewhere, move the routes in the router too.
+    The RPC routes are always mounted at `/rpc/run`, `/rpc/validate` and
+    `/rpc/can`. `run_endpoint`, `validate_endpoint` and `can_endpoint` only
+    set the URL the generated client calls; to serve RPC elsewhere, move the
+    routes in the router too.
 
     ## Examples
 
@@ -50,6 +51,7 @@ if Code.ensure_loaded?(Igniter) do
     alias AshTypescript.Installer.{Esbuild, Framework, Inertia, Layout, PackageJson, Vite}
     @default_run_endpoint "/rpc/run"
     @default_validate_endpoint "/rpc/validate"
+    @default_can_endpoint "/rpc/can"
 
     @impl Igniter.Mix.Task
     def info(argv, _source) do
@@ -386,6 +388,12 @@ if Code.ensure_loaded?(Igniter) do
       |> Igniter.Project.Config.configure_new(
         "config.exs",
         :ash_typescript,
+        [:can_endpoint],
+        @default_can_endpoint
+      )
+      |> Igniter.Project.Config.configure_new(
+        "config.exs",
+        :ash_typescript,
         [:output_field_formatter],
         :camel_case
       )
@@ -477,6 +485,8 @@ if Code.ensure_loaded?(Igniter) do
         def run(conn, _params), do: AshRpc.Plug.run(conn, AshTypescript.RpcProfile)
 
         def validate(conn, _params), do: AshRpc.Plug.validate(conn, AshTypescript.RpcProfile)
+
+        def can(conn, _params), do: AshRpc.Plug.can(conn, AshTypescript.RpcProfile)
       end
       """
 
@@ -488,8 +498,9 @@ if Code.ensure_loaded?(Igniter) do
       Igniter.create_new_file(igniter, controller_path, controller_content, on_exists: :warning)
     end
 
-    # The server routes are always mounted at the default paths: `run_endpoint`
-    # and `validate_endpoint` only set the URL the generated client calls.
+    # The server routes are always mounted at the default paths: `run_endpoint`,
+    # `validate_endpoint` and `can_endpoint` only set the URL the generated
+    # client calls.
     defp add_rpc_routes(igniter, web_module) do
       {igniter, router_module} = Igniter.Libs.Phoenix.select_router(igniter)
 
@@ -509,6 +520,11 @@ if Code.ensure_loaded?(Igniter) do
             router_content,
             "AshTypescriptRpcController, :validate",
             "  post \"#{@default_validate_endpoint}\", AshTypescriptRpcController, :validate"
+          )
+          |> maybe_add_route(
+            router_content,
+            "AshTypescriptRpcController, :can",
+            "  post \"#{@default_can_endpoint}\", AshTypescriptRpcController, :can"
           )
 
         if routes_to_add != [] do

@@ -144,7 +144,7 @@ The approach is straightforward: configure the meta-framework for **static outpu
 2. **AshTypescript generates types directly into the frontend's source tree**, so imports work naturally
 3. **Static adapter builds to `priv/`**, where Phoenix serves the files
 4. **A catch-all controller** serves `index.html` for all SPA routes, letting the client-side router handle navigation
-5. **RPC endpoints** (`/api/rpc/run`, `/api/rpc/validate` in this setup) provide the typed API that the SPA consumes
+5. **RPC endpoints** (`/api/rpc/run`, `/api/rpc/validate`, `/api/rpc/can` in this setup) provide the typed API that the SPA consumes
 
 This runs alongside your regular Phoenix assets — LiveView pages continue to work as normal on their own routes.
 
@@ -158,10 +158,11 @@ config :ash_typescript,
   types_output_file: "sveltekit/src/lib/generated/ashTypes.ts",
   run_endpoint: "/api/rpc/run",
   validate_endpoint: "/api/rpc/validate",
+  can_endpoint: "/api/rpc/can",
   output_field_formatter: :camel_case
 ```
 
-`run_endpoint` and `validate_endpoint` only set the URL the generated client posts to. The installer mounts the controller at `/rpc/run` and `/rpc/validate` inside the `:browser` scope, whose CSRF check rejects a request that carries only a Bearer token. Mount the controller under `/api` with the `:api` pipeline instead, plus a plug of your own that sets the actor from the token (with `Ash.PlugHelpers.set_actor/2`, which the RPC controller reads):
+`run_endpoint`, `validate_endpoint` and `can_endpoint` only set the URL the generated client posts to. The installer mounts the controller at `/rpc/run`, `/rpc/validate` and `/rpc/can` inside the `:browser` scope, whose CSRF check rejects a request that carries only a Bearer token. Mount the controller under `/api` with the `:api` pipeline instead, plus a plug of your own that sets the actor from the token (with `Ash.PlugHelpers.set_actor/2`, which the RPC controller reads):
 
 ```elixir
 # In router.ex — replaces the installer's /rpc routes in scope "/"
@@ -171,6 +172,7 @@ scope "/api", MyAppWeb do
 
   post "/rpc/run", AshTypescriptRpcController, :run
   post "/rpc/validate", AshTypescriptRpcController, :validate
+  post "/rpc/can", AshTypescriptRpcController, :can
 end
 ```
 

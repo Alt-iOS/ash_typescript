@@ -40,13 +40,14 @@ This guide covers common issues you may encounter when using AshTypescript and h
     pipe_through :browser
     post "/rpc/run", AshTypescriptRpcController, :run
     post "/rpc/validate", AshTypescriptRpcController, :validate
+    post "/rpc/can", AshTypescriptRpcController, :can
   end
   ```
 - Ensure the RPC controller exists and calls `AshRpc.Plug.run(conn, AshTypescript.RpcProfile)` / `AshRpc.Plug.validate(conn, AshTypescript.RpcProfile)` (or `AshRpc.run_action/4` / `AshRpc.validate_action/4`)
 - Check that actions are properly exposed in domain RPC configuration
 - Ensure the domain is properly configured with the Rpc extension
 - Verify action names match between domain configuration and TypeScript calls
-- Check that endpoint paths in config match your router (default: `/rpc/run`, `/rpc/validate`)
+- Check that endpoint paths in config match your router (default: `/rpc/run`, `/rpc/validate`, `/rpc/can`)
 
 #### `UndefinedFunctionError` for the old AshTypescript.Rpc run/validate/typed-query functions
 

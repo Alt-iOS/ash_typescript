@@ -65,10 +65,11 @@ defmodule AshTypescript.Codegen.Orchestrator do
 
   Each option overrides its config key of the same name. An option that is
   unset or `nil` falls back to that config key, and the endpoints then to
-  `"/rpc/run"` and `"/rpc/validate"`.
+  `"/rpc/run"`, `"/rpc/validate"` and `"/rpc/can"`.
 
-    * `:run_endpoint`, `:validate_endpoint` - The RPC endpoints the generated
-      client calls: a path string, or `{:runtime_expr, "expression"}`.
+    * `:run_endpoint`, `:validate_endpoint`, `:can_endpoint` - The RPC
+      endpoints the generated client calls: a path string, or
+      `{:runtime_expr, "expression"}`.
     * `:rpc_action_before_request_hook`, `:rpc_action_after_request_hook`,
       `:rpc_validation_before_request_hook`, `:rpc_validation_after_request_hook`,
       `:rpc_action_hook_context_type`, `:rpc_validation_hook_context_type` - The

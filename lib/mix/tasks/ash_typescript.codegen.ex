@@ -41,6 +41,9 @@ defmodule Mix.Tasks.AshTypescript.Codegen do
     * `--validate-endpoint PATH` (`-v`) - The RPC validate endpoint. Defaults
       to the `validate_endpoint` config, else `/rpc/validate`.
 
+    * `--can-endpoint PATH` - The RPC can endpoint, which `canActions` calls.
+      Defaults to the `can_endpoint` config, else `/rpc/can`.
+
   ## `--output`
 
   Overrides the `output_file` config, from which the types, Zod, Valibot and
@@ -89,7 +92,8 @@ defmodule Mix.Tasks.AshTypescript.Codegen do
           dry_run: :boolean,
           output: :string,
           run_endpoint: :string,
-          validate_endpoint: :string
+          validate_endpoint: :string,
+          can_endpoint: :string
         ],
         aliases: [o: :output, r: :run_endpoint, v: :validate_endpoint]
       )
@@ -105,9 +109,13 @@ defmodule Mix.Tasks.AshTypescript.Codegen do
       Keyword.get(opts, :validate_endpoint) ||
         Application.get_env(:ash_typescript, :validate_endpoint)
 
+    can_endpoint =
+      Keyword.get(opts, :can_endpoint) || Application.get_env(:ash_typescript, :can_endpoint)
+
     codegen_opts = [
       run_endpoint: run_endpoint,
       validate_endpoint: validate_endpoint,
+      can_endpoint: can_endpoint,
       rpc_action_before_request_hook: AshTypescript.rpc_action_before_request_hook(),
       rpc_action_after_request_hook: AshTypescript.rpc_action_after_request_hook(),
       rpc_validation_before_request_hook: AshTypescript.rpc_validation_before_request_hook(),

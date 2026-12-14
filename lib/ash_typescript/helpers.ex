@@ -51,7 +51,8 @@ defmodule AshTypescript.Helpers do
       :sort,
       :page,
       :tenant,
-      :metadata_fields
+      :metadata_fields,
+      :checks
     ],
     page: [:limit, :offset, :count, :after, :before]
   ]
