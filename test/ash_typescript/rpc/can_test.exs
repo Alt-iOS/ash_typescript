@@ -121,7 +121,7 @@ defmodule AshTypescript.Rpc.CanTest do
                "| { success: true; data: { [K in keyof Checks]: boolean } }"
 
       assert typescript =~
-               "export async function canActions<Checks extends Record<string, CanCheck>>(config: {"
+               "export async function canActions<Checks extends Record<string, CanCheck>>(config: CanConfig & {"
 
       assert typescript =~
                "return executeCanRpcRequest<CanActionsResult<Checks>>(payload, config);"

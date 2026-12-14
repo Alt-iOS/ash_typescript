@@ -59,12 +59,9 @@ defmodule AshTypescript.Rpc.Codegen.FunctionGenerators.CanFunction do
      * server can't decide without a query answers true, as the action checks
      * again when it runs.
      */
-    export async function #{function}<Checks extends Record<string, CanCheck>>(config: {
+    export async function #{function}<Checks extends Record<string, CanCheck>>(config: CanConfig & {
       #{formatted_checks_field()}: Checks;
       #{formatted_tenant_field()}?: string;
-      #{formatted_headers_field()}?: Record<string, string>;
-      #{formatted_fetch_options_field()}?: RequestInit;
-      #{formatted_custom_fetch_field()}?: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
     }): Promise<CanActionsResult<Checks>> {
       const checks: Record<string, Record<string, unknown>> = {};
       for (const [name, { #{action}, ...check }] of Object.entries(config.#{formatted_checks_field()})) {
