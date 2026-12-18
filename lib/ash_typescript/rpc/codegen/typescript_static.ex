@@ -393,6 +393,9 @@ defmodule AshTypescript.Rpc.Codegen.TypescriptStatic do
         input: RequestInfo | URL,
         init?: RequestInit,
       ) => Promise<Response>) | undefined;
+
+      // Hook context
+      #{formatted_hook_ctx_field()}?: #{action_hook_context_type} | undefined;
     }
     #{action_channel_config_interface}
     #{validation_channel_config_interface}
@@ -424,7 +427,7 @@ defmodule AshTypescript.Rpc.Codegen.TypescriptStatic do
 
     #{validation_helper}
 
-    #{generate_rpc_request_helper_impl("executeCanRpcRequest", "can RPC request", "CanConfig", endpoint_can, nil, nil)}
+    #{generate_rpc_request_helper_impl("executeCanRpcRequest", "can RPC request", "CanConfig", endpoint_can, action_before_hook, action_after_hook)}
 
     #{action_channel_helper}
 
@@ -482,12 +485,17 @@ defmodule AshTypescript.Rpc.Codegen.TypescriptStatic do
     path_field = formatted_error_path_field()
     details_field = formatted_error_details_field()
 
+    action_name_expr =
+      if config_type == "CanConfig",
+        do: ~s("can"),
+        else: ~s(payload["#{formatted_action_field()}"])
+
     before_hook_code =
       if before_hook do
         """
             let processedConfig = config;
             if (#{before_hook}) {
-              processedConfig = await #{before_hook}(payload["#{formatted_action_field()}"], config);
+              processedConfig = await #{before_hook}(#{action_name_expr}, config);
             }
         """
       else
@@ -500,7 +508,7 @@ defmodule AshTypescript.Rpc.Codegen.TypescriptStatic do
       if after_hook do
         """
             if (#{after_hook}) {
-              await #{after_hook}(payload["#{formatted_action_field()}"], response, result, processedConfig);
+              await #{after_hook}(#{action_name_expr}, response, result, processedConfig);
             }
         """
       else

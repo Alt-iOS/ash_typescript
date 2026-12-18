@@ -148,5 +148,15 @@ defmodule AshTypescript.Rpc.CanTest do
 
       assert generated =~ ~r/function executeCanRpcRequest.*?fetch.*?canEndpoint\(\)/s
     end
+
+    test "runs configured RPC action hooks in executeCanRpcRequest" do
+      {:ok, generated} =
+        CodegenTestHelper.generate_all_content(:ash_typescript,
+          rpc_action_before_request_hook: "RpcHooks.beforeActionRequest"
+        )
+
+      assert generated =~
+               ~r/function executeCanRpcRequest.*?RpcHooks\.beforeActionRequest\("can", config\)/s
+    end
   end
 end
