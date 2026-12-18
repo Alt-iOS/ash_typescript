@@ -161,8 +161,10 @@ defmodule AshTypescript.TypedChannel.MultiResourceCodegenTest do
     end
 
     test "generates factory using topic prefix", %{content: content} do
-      assert content =~ "export function createContentFeedChannel("
-      assert content =~ "socket.channel(`content_feed:${suffix}`) as ContentFeedChannel"
+      assert content =~ "export function createContentFeedChannel<"
+
+      assert content =~
+               "socket.channel(`content_feed:${suffix}`, params) as TChannel & ContentFeedChannel"
     end
 
     test "generates correctly named subscription helper using branded type", %{content: content} do
@@ -245,8 +247,10 @@ defmodule AshTypescript.TypedChannel.MultiResourceCodegenTest do
     end
 
     test "generates factory using topic prefix", %{content: content} do
-      assert content =~ "export function createModerationChannel("
-      assert content =~ "socket.channel(`moderation:${suffix}`) as ModerationChannel"
+      assert content =~ "export function createModerationChannel<"
+
+      assert content =~
+               "socket.channel(`moderation:${suffix}`, params) as TChannel & ModerationChannel"
     end
 
     test "generates correctly named subscription helper", %{content: content} do
@@ -331,8 +335,10 @@ defmodule AshTypescript.TypedChannel.MultiResourceCodegenTest do
     end
 
     test "generates factory using topic prefix", %{content: content} do
-      assert content =~ "export function createFullActivityChannel("
-      assert content =~ "socket.channel(`activity:${suffix}`) as FullActivityChannel"
+      assert content =~ "export function createFullActivityChannel<"
+
+      assert content =~
+               "socket.channel(`activity:${suffix}`, params) as TChannel & FullActivityChannel"
     end
 
     test "generates correctly named subscription helper", %{content: content} do

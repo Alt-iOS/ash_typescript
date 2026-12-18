@@ -52,6 +52,25 @@ declare const mockSocket: { channel(topic: string, params?: object): unknown };
 // Test 1: Create channel with suffix (wildcard topic)
 const orgChannel: OrgChannel = createOrgChannel(mockSocket, "org-123");
 
+// Test 1a: Create channel forwarding join params and preserving socket's channel type
+declare const richSocket: {
+  channel(
+    topic: string,
+    params?: object
+  ): {
+    on(event: string, callback: (payload: unknown) => void): number;
+    off(event: string, ref: number): void;
+    join(timeout?: number): unknown;
+    leave(timeout?: number): unknown;
+    push(event: string, payload: object): void;
+  };
+};
+const richOrgChannel = createOrgChannel(richSocket, "org-123", () => ({ at: "/home" }));
+richOrgChannel.push("at", { at: "/next" });
+onOrgChannelMessage(richOrgChannel, "item_deleted", (payload) => {
+  const id: string = payload.id;
+});
+
 // Test 1b: Lifecycle calls are exposed on the branded type
 orgChannel.join();
 orgChannel.join(5000);

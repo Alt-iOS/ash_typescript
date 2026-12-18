@@ -80,9 +80,10 @@ defmodule AshTypescript.TypedChannel.CodegenTest do
     end
 
     test "generates factory function using topic prefix", %{content: content} do
-      assert content |> String.split("export function createOrgChannel(") |> length() == 2
-      assert content =~ "suffix: string"
-      assert content =~ "socket.channel(`org:${suffix}`) as OrgChannel"
+      assert content |> String.split("export function createOrgChannel<") |> length() == 2
+      assert content =~ "suffix: string,"
+      assert content =~ "params?: object"
+      assert content =~ "socket.channel(`org:${suffix}`, params) as TChannel & OrgChannel"
     end
 
     test "generates typed subscription helper using branded channel type", %{content: content} do
@@ -139,9 +140,9 @@ defmodule AshTypescript.TypedChannel.CodegenTest do
           {AshTypescript.Test.ContentFeedChannel, "content_feed:*"}
         ])
 
-      assert content =~ "export function createOrgChannel("
+      assert content =~ "export function createOrgChannel<"
       assert content =~ "export function onOrgChannelMessage"
-      assert content =~ "export function createContentFeedChannel("
+      assert content =~ "export function createContentFeedChannel<"
     end
 
     test "returns empty string for empty list" do
@@ -160,18 +161,21 @@ defmodule AshTypescript.TypedChannel.CodegenTest do
     end
 
     test "factory takes no suffix parameter", %{content: content} do
-      assert content =~ "export function createStaticTopicChannel("
-      assert content =~ ~s[socket.channel("notifications") as StaticTopicChannel]
+      assert content =~ "export function createStaticTopicChannel<"
+
+      assert content =~
+               ~s[socket.channel("notifications", params) as TChannel & StaticTopicChannel]
+
       refute content =~ "suffix"
     end
 
-    test "factory signature has only socket parameter", %{content: content} do
-      # Extract factory function — should have socket param but no suffix
+    test "factory signature has socket and optional params", %{content: content} do
       assert content =~
                """
-               export function createStaticTopicChannel(
-                 socket: { channel(topic: string, params?: object): unknown }
-               ): StaticTopicChannel {\
+               export function createStaticTopicChannel<TChannel = StaticTopicChannel>(
+                 socket: { channel(topic: string, params?: object): TChannel },
+                 params?: object
+               ): TChannel & StaticTopicChannel {\
                """
     end
   end
@@ -275,7 +279,7 @@ defmodule AshTypescript.TypedChannel.CodegenTest do
     end
 
     test "tracker subscription functions appear in channels file", %{channels_content: content} do
-      assert content =~ "export function createTrackerChannel("
+      assert content =~ "export function createTrackerChannel<"
       assert content =~ "export function onTrackerChannelMessage"
       assert content =~ "export function onTrackerChannelMessages"
       assert content =~ "export function unsubscribeTrackerChannel"
@@ -309,7 +313,7 @@ defmodule AshTypescript.TypedChannel.CodegenTest do
       channels_file = AshTypescript.typed_channels_output_file()
       channels_content = Map.get(files, channels_file, "")
 
-      assert channels_content =~ "export function createOrgChannel("
+      assert channels_content =~ "export function createOrgChannel<"
       assert channels_content =~ "export function onOrgChannelMessage"
     end
 

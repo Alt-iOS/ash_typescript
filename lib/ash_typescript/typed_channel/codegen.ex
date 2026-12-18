@@ -218,20 +218,22 @@ defmodule AshTypescript.TypedChannel.Codegen do
     case String.split(topic, "*", parts: 2) do
       [prefix, _] ->
         """
-        export function create#{channel_name}(
-          socket: { channel(topic: string, params?: object): unknown },
-          suffix: string
-        ): #{channel_name} {
-          return socket.channel(`#{prefix}${suffix}`) as #{channel_name};
+        export function create#{channel_name}<TChannel = #{channel_name}>(
+          socket: { channel(topic: string, params?: object): TChannel },
+          suffix: string,
+          params?: object
+        ): TChannel & #{channel_name} {
+          return socket.channel(`#{prefix}${suffix}`, params) as TChannel & #{channel_name};
         }\
         """
 
       [full_topic] ->
         """
-        export function create#{channel_name}(
-          socket: { channel(topic: string, params?: object): unknown }
-        ): #{channel_name} {
-          return socket.channel("#{full_topic}") as #{channel_name};
+        export function create#{channel_name}<TChannel = #{channel_name}>(
+          socket: { channel(topic: string, params?: object): TChannel },
+          params?: object
+        ): TChannel & #{channel_name} {
+          return socket.channel("#{full_topic}", params) as TChannel & #{channel_name};
         }\
         """
     end
